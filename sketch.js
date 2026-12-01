@@ -18,7 +18,7 @@ let colB = [255, 190, 60];   // color del patrón (donde hay B)
 
 
 function setup() {
-  const cnv = createCanvas(N * ESCALA, N * ESCALA);
+  const cnv = createCanvas(720, 600, WEBGL);   // Modo 3D
   cnv.parent('canvas-holder');
   pixelDensity(1);
   img = createImage(N, N);
@@ -26,18 +26,53 @@ function setup() {
 }
 
 function draw() {
-  // si el mouse está presionado sobre el lienzo, agrega B donde está
-  if (mouseIsPressed && mouseX >= 0 && mouseX < width && mouseY >= 0 && mouseY < height) {
-    semilla(floor(mouseX / ESCALA), floor(mouseY / ESCALA), 3);
-  }
-
-  for (let i = 0; i < pasosPorFrame; i++) {
-    pasoRD();
-  }
-
-  pintar();
-  image(img, 0, 0, width, height);
+  background(27, 27, 34);
+  orbitControl();            // rotar con el mouse, zoom con la rueda
+  rotateX(0.2);              // inclinamos un poco el gato para verlo mejor
+  noStroke();
+  normalMaterial();          // colores de prueba (según la orientación)
+  dibujarGato();
 }
+
+function dibujarGato() {
+  // cuerpo: esfera estirada en x
+  push();
+  scale(1.6, 1, 1);
+  sphere(60, 32, 24);
+  pop();
+
+  // cabeza
+  push();
+  translate(105, -35, 0);
+  sphere(42, 32, 24);
+  pop();
+
+  // orejas: cajas giradas para que queden puntiagudas
+  for (const z of [-22, 22]) {
+    push();
+    translate(108, -78, z);
+    rotateZ(QUARTER_PI);
+    box(24, 24, 8);
+    pop();
+  }
+
+  // 4 patas
+  for (const [x, z] of [[-55, -30], [-55, 30], [55, -30], [55, 30]]) {
+    push();
+    translate(x, 55, z);
+    cylinder(12, 50, 16);
+    pop();
+  }
+
+  // Cola
+  push();
+  translate(-110, -25, 0);
+  rotateZ(-0.8);
+  cylinder(8, 75, 12);
+  pop();
+}
+
+
 
 // ---------- Estado inicial ----------
 function iniciarRD() {
