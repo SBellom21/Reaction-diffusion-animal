@@ -16,7 +16,42 @@ let img;                    // imagen N x N donde pintamos el resultado
 let colA = [20, 20, 40];     // color de fondo (donde no hay B)
 let colB = [255, 190, 60];   // color del patrón (donde hay B)
 
-let sombreador;              // aquí guardaremos el shader ya compilado
+
+let sombreador;       
+
+// ---------- Estado de la interfaz ----------
+let pausado = false;
+let indiceLuz = 0;
+let sliderF, sliderK;
+
+// posiciones de luz entre las que alterna el botón "Mover luz"
+const LUCES = [
+  [200, -250, 300],
+  [-250, -150, 250],
+  [0, -350, -100],
+  [250, 200, 300],
+];
+
+// cada patrón es [f, k]
+const PATRONES = {
+  '1':     [0.055, 0.062],
+  '2':   [0.035, 0.065],
+  '3':   [0.0367, 0.0649],
+  '4':     [0.022, 0.051],
+  '5': [0.029, 0.057],
+  '6': [0.04, 0.063],
+};
+
+// cada paleta es [colorFondo, colorPatrón], en [r, g, b]
+const PALETAS = {
+  'Naranja': [[20, 20, 40],    [255, 190, 60]],
+  'Negro':   [[245, 245, 245], [17, 17, 17]],
+  'Azul':  [[3, 4, 94],      [144, 224, 239]],
+  'Rosa':    [[58, 12, 163],   [247, 37, 133]],
+  'Personalizado': [[255, 160, 60], [90, 40, 10]],
+};
+
+
 
 // ---------- Shaders ----------
 const vert = `
@@ -73,22 +108,30 @@ function setup() {
   img = createImage(N, N);
   sombreador = createShader(vert, frag);   // compila los shaders
   iniciarRD();
+  construirUI();
 }
 
 function draw() {
   background(27, 27, 34);
-  // avanzar la simulación y actualizar la textura
-  for (let i = 0; i < pasosPorFrame; i++) {
-    pasoRD();
+
+  // 1) avanzar la simulación (salvo que esté en pausa) y actualizar la textura
+  if (!pausado) {
+    for (let i = 0; i < pasosPorFrame; i++) {
+      pasoRD();
+    }
   }
-  pintar();
-  // dibujar el gato con el shader
-  orbitControl();
+  pintar();   // se pinta siempre, así los cambios de color se ven aun en pausa
+
+  // 2) dibujar el gato con el shader
+  // la cámara solo gira si el mouse está sobre el lienzo (así los sliders no mueven el gato)
+  if (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height) {
+    orbitControl();
+  }
   shader(sombreador);
-  sombreador.setUniform('uTex', img);      // le pasamos la textura
-  sombreador.setUniform('uLightPos', [200, -250, 300]);   // luz arriba, a la derecha y al frente
-  sombreador.setUniform('uShine', 40.0);                  // tamaño del brillo
-  sombreador.setUniform('uKs', 0.6);                      // intensidad del brillo
+  sombreador.setUniform('uTex', img);
+  sombreador.setUniform('uLightPos', LUCES[indiceLuz]);
+  sombreador.setUniform('uShine', 40.0);
+  sombreador.setUniform('uKs', 0.6);
   noStroke();
   rotateX(0.2);
   dibujarGato();
@@ -225,3 +268,91 @@ function pintar() {
   }
   img.updatePixels();
 }
+
+// ---------- Interfaz ----------
+
+// crea un título y una fila vacía donde caerán los botones de ese grupo
+function crearGrupo(titulo) {
+  createElement('h3', titulo).parent('ui');
+  return createDiv().addClass('fila').parent('ui');
+}
+
+// crea un botón dentro de una fila y le asigna una acción
+function crearBoton(texto, fila, accion) {
+  const b = createButton(texto);
+  b.parent(fila);
+  b.mousePressed(accion);
+  return b;
+}
+
+// cambia f y k y actualiza los sliders para que muestren el valor nuevo
+function ajustarFK(nf, nk) {
+  f = nf;
+  k = nk;
+  sliderF.value(f);
+  sliderK.value(k);
+}
+
+function construirUI() {
+  createElement('h2', 'Gato de Turing').parent('ui');
+
+  // --- Patrón ---
+  const filaPatron = crearGrupo('Patrón');
+  for (const [nombre, [pf, pk]] of Object.entries(PATRONES)) {
+    crearBoton(nombre, filaPatron, () => {
+      ajustarFK(pf, pk);
+      iniciarRD();               // reinicia para ver nacer el patrón nuevo
+    });
+  }
+
+  // --- Color ---
+  const filaColor = crearGrupo('Color');
+  for (const [nombre, [fondo, patron]] of Object.entries(PALETAS)) {
+    crearBoton(nombre, filaColor, () => {
+      colA = fondo;
+      colB = patron;
+    });
+  }
+
+  // --- Acciones ---
+  const filaAcc = crearGrupo('Acciones');
+  crearBoton('Reiniciar', filaAcc, iniciarRD);
+
+  const bPausa = crearBoton('Pausa', filaAcc, () => {
+    pausado = !pausado;
+    bPausa.html(pausado ? 'Reanudar' : 'Pausa');
+  });
+
+  crearBoton('Más semillas', filaAcc, () => {
+    for (let i = 0; i < 10; i++) {
+      semilla(floor(random(N)), floor(random(N)), 4);
+    }
+  });
+
+  crearBoton('Mover luz', filaAcc, () => {
+    indiceLuz = (indiceLuz + 1) % LUCES.length;
+  });
+
+  crearBoton('Guardar imagen', filaAcc, () => {
+    saveCanvas('gato-turing', 'png');
+  });
+
+  // --- Ajuste fino ---
+  createElement('h3', 'Ajuste fino').parent('ui');
+
+  const etiquetaF = createElement('label', 'Feed (f)').parent('ui');
+  sliderF = createSlider(0.01, 0.08, f, 0.0005);
+  sliderF.parent(etiquetaF);
+  sliderF.input(() => { f = sliderF.value(); });
+
+  const etiquetaK = createElement('label', 'Kill (k)').parent('ui');
+  sliderK = createSlider(0.04, 0.075, k, 0.0005);
+  sliderK.parent(etiquetaK);
+  sliderK.input(() => { k = sliderK.value(); });
+
+  const etiquetaV = createElement('label', 'Velocidad').parent('ui');
+  const sliderV = createSlider(1, 20, pasosPorFrame, 1);
+  sliderV.parent(etiquetaV);
+  sliderV.input(() => { pasosPorFrame = sliderV.value(); });
+}
+
