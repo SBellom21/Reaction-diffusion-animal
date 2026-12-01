@@ -12,7 +12,7 @@ Reacción-difusión (Gray-Scott) en p5.js usada como textura de un gato 3D, con 
 
 **Demo en vivo:** 
 El repo quedo desplegado en el siguiente link:
-https://sbellom21.github.io/Reaction-diffusion-animal/
+- https://sbellom21.github.io/Reaction-diffusion-animal/
 
 ## Cómo ejecutarlo en local
 Abre la carpeta en VS Code y ejecuta `index.html` con la extensión Live Server. Necesita internet para cargar p5.js.
