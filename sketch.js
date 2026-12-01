@@ -12,6 +12,11 @@ let pasosPorFrame = 8;      // cuántas veces se simula antes de dibujar
 
 let img;                    // imagen N x N donde pintamos el resultado
 
+// colores de la textura en formato [rojo, verde, azul] (0 a 255)
+let colA = [20, 20, 40];     // color de fondo (donde no hay B)
+let colB = [255, 190, 60];   // color del patrón (donde hay B)
+
+
 function setup() {
   const cnv = createCanvas(N * ESCALA, N * ESCALA);
   cnv.parent('canvas-holder');
@@ -94,10 +99,10 @@ function pasoRD() {
 function pintar() {
   img.loadPixels();
   for (let i = 0; i < N * N; i++) {
-    const v = constrain((A[i] - B[i]) * 255, 0, 255);   // blanco = A, negro = B
-    img.pixels[i * 4]     = v;
-    img.pixels[i * 4 + 1] = v;
-    img.pixels[i * 4 + 2] = v;
+    const t = constrain(B[i] * 2.2, 0, 1);     // 0 = fondo, 1 = patrón
+    img.pixels[i * 4]     = colA[0] + (colB[0] - colA[0]) * t;
+    img.pixels[i * 4 + 1] = colA[1] + (colB[1] - colA[1]) * t;
+    img.pixels[i * 4 + 2] = colA[2] + (colB[2] - colA[2]) * t;
     img.pixels[i * 4 + 3] = 255;
   }
   img.updatePixels();
