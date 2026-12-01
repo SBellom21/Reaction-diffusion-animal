@@ -142,8 +142,9 @@ function parte(usaTextura, rgb) {
   if (rgb) sombreador.setUniform('uSolid', rgb);
 }
 
+
 function dibujarGato() {
-  parte(true); 
+  parte(true);   // lo siguiente lleva la textura de Turing
 
   // cuerpo
   push();
@@ -156,15 +157,6 @@ function dibujarGato() {
   translate(105, -35, 0);
   sphere(42, 32, 24);
   pop();
-
-  // orejas
-  for (const z of [-22, 22]) {
-    push();
-    translate(108, -78, z);
-    rotateZ(QUARTER_PI);
-    box(24, 24, 8);
-    pop();
-  }
 
   // patas
   for (const [x, z] of [[-55, -30], [-55, 30], [55, -30], [55, 30]]) {
@@ -181,8 +173,20 @@ function dibujarGato() {
   cylinder(8, 75, 12);
   pop();
 
-  // ojos 
-  parte(false, [0.05, 0.05, 0.05]);
+  // ---- desde aquí, color plano (sin textura) ----
+  const BLANCO = [1.0, 1.0, 1.0];
+
+  // orejas blancas
+  parte(false, BLANCO);
+  for (const z of [-22, 22]) {
+    push();
+    translate(108, -78, z);
+    rotateZ(QUARTER_PI);
+    box(24, 24, 8);
+    pop();
+  }
+
+  // ojos blancos
   for (const z of [-16, 16]) {
     push();
     translate(138, -45, z);
@@ -190,7 +194,7 @@ function dibujarGato() {
     pop();
   }
 
-  // nariz 
+  // nariz rosada
   parte(false, [0.95, 0.5, 0.6]);
   push();
   translate(146, -32, 0);
