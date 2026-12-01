@@ -2,10 +2,19 @@
 
 Reacción-difusión (Gray-Scott) en p5.js usada como textura de un gato 3D, con iluminación Phong en un shader propio.
 
-**Autor:** Santiago Bello Moreno
+**Autores:**
+- Santiago Bello Moreno
+- Daniel Diaz
+- Julian Neuta
+- Fabian Espitia
+
 **Animal:** gato
 
-## Cómo ejecutarlo
+**Demo en vivo:** 
+El repo quedo desplegado en el siguiente link:
+https://sbellom21.github.io/Reaction-diffusion-animal/
+
+## Cómo ejecutarlo en local
 Abre la carpeta en VS Code y ejecuta `index.html` con la extensión Live Server. Necesita internet para cargar p5.js.
 Arrastra con el mouse para rotar el gato y usa la rueda para hacer zoom.
 
