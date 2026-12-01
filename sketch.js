@@ -16,26 +16,76 @@ let img;                    // imagen N x N donde pintamos el resultado
 let colA = [20, 20, 40];     // color de fondo (donde no hay B)
 let colB = [255, 190, 60];   // color del patrón (donde hay B)
 
+let sombreador;              // aquí guardaremos el shader ya compilado
+
+// ---------- Shaders ----------
+const vert = `
+precision highp float;
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+attribute vec2 aTexCoord;
+uniform mat4 uModelViewMatrix;
+uniform mat4 uProjectionMatrix;
+uniform mat3 uNormalMatrix;
+varying vec3 vN;
+varying vec3 vPos;
+varying vec2 vUV;
+void main() {
+  vec4 p = uModelViewMatrix * vec4(aPosition, 1.0);
+  vPos = p.xyz;
+  vN = normalize(uNormalMatrix * aNormal);
+  vUV = aTexCoord;
+  gl_Position = uProjectionMatrix * p;
+}`;
+
+const frag = `
+precision highp float;
+varying vec3 vN;
+varying vec3 vPos;
+varying vec2 vUV;
+uniform sampler2D uTex;
+uniform vec3 uSolid;
+uniform float uUseTex;
+void main() {
+  vec3 base = mix(uSolid, texture2D(uTex, vUV).rgb, uUseTex);
+  gl_FragColor = vec4(base, 1.0);
+}`;
+
 
 function setup() {
-  const cnv = createCanvas(720, 600, WEBGL);   // Modo 3D
+  const cnv = createCanvas(720, 600, WEBGL);
   cnv.parent('canvas-holder');
   pixelDensity(1);
   img = createImage(N, N);
+  sombreador = createShader(vert, frag);   // compila los shaders
   iniciarRD();
 }
 
 function draw() {
   background(27, 27, 34);
-  orbitControl();            // rotar con el mouse, zoom con la rueda
-  rotateX(0.2);              // inclinamos un poco el gato para verlo mejor
+  // avanzar la simulación y actualizar la textura
+  for (let i = 0; i < pasosPorFrame; i++) {
+    pasoRD();
+  }
+  pintar();
+  // dibujar el gato con el shader
+  orbitControl();
+  shader(sombreador);
+  sombreador.setUniform('uTex', img);      // le pasamos la textura
   noStroke();
-  normalMaterial();          // colores de prueba (según la orientación)
+  rotateX(0.2);
   dibujarGato();
 }
 
+function parte(usaTextura, rgb) {
+  sombreador.setUniform('uUseTex', usaTextura ? 1.0 : 0.0);
+  if (rgb) sombreador.setUniform('uSolid', rgb);
+}
+
 function dibujarGato() {
-  // cuerpo: esfera estirada en x
+  parte(true); 
+
+  // cuerpo
   push();
   scale(1.6, 1, 1);
   sphere(60, 32, 24);
@@ -47,7 +97,7 @@ function dibujarGato() {
   sphere(42, 32, 24);
   pop();
 
-  // orejas: cajas giradas para que queden puntiagudas
+  // orejas
   for (const z of [-22, 22]) {
     push();
     translate(108, -78, z);
@@ -56,7 +106,7 @@ function dibujarGato() {
     pop();
   }
 
-  // 4 patas
+  // patas
   for (const [x, z] of [[-55, -30], [-55, 30], [55, -30], [55, 30]]) {
     push();
     translate(x, 55, z);
@@ -64,11 +114,27 @@ function dibujarGato() {
     pop();
   }
 
-  // Cola
+  // cola
   push();
   translate(-110, -25, 0);
   rotateZ(-0.8);
   cylinder(8, 75, 12);
+  pop();
+
+  // ojos 
+  parte(false, [0.05, 0.05, 0.05]);
+  for (const z of [-16, 16]) {
+    push();
+    translate(138, -45, z);
+    sphere(6, 12, 12);
+    pop();
+  }
+
+  // nariz 
+  parte(false, [0.95, 0.5, 0.6]);
+  push();
+  translate(146, -32, 0);
+  sphere(5, 12, 12);
   pop();
 }
 
