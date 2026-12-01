@@ -46,10 +46,24 @@ varying vec2 vUV;
 uniform sampler2D uTex;
 uniform vec3 uSolid;
 uniform float uUseTex;
+uniform vec3 uLightPos;   // posición de la luz (espacio de vista)
+uniform float uShine;     // brillo: más alto = punto más pequeño
+uniform float uKs;        // intensidad del brillo especular
 void main() {
   vec3 base = mix(uSolid, texture2D(uTex, vUV).rgb, uUseTex);
-  gl_FragColor = vec4(base, 1.0);
+
+  vec3 N = normalize(vN);                 // normal
+  vec3 L = normalize(uLightPos - vPos);   // hacia la luz
+  vec3 V = normalize(-vPos);              // hacia la cámara
+  vec3 R = reflect(-L, N);                // rebote de la luz
+
+  vec3 ambiente = 0.25 * base;
+  vec3 difusa   = max(dot(N, L), 0.0) * base;
+  vec3 especular = uKs * pow(max(dot(R, V), 0.0), uShine) * vec3(1.0);
+
+  gl_FragColor = vec4(ambiente + difusa + especular, 1.0);
 }`;
+
 
 
 function setup() {
@@ -72,6 +86,9 @@ function draw() {
   orbitControl();
   shader(sombreador);
   sombreador.setUniform('uTex', img);      // le pasamos la textura
+  sombreador.setUniform('uLightPos', [200, -250, 300]);   // luz arriba, a la derecha y al frente
+  sombreador.setUniform('uShine', 40.0);                  // tamaño del brillo
+  sombreador.setUniform('uKs', 0.6);                      // intensidad del brillo
   noStroke();
   rotateX(0.2);
   dibujarGato();
